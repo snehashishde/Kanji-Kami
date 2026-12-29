@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living water</title>
+<meta name="claude:search" content="An interactive 3D lake and river with simulated ripples, currents, rocks, floating leaves and rain. Drag across the water to make waves. A three.js water physics demo.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#101c24;color:#eef4f5;font:15px Georgia,serif;display:flex;flex-direction:column}
+#v{flex:1;min-height:0;touch-action:none;cursor:crosshair}canvas{display:block}
+nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;padding:10px}
+button{font:inherit;color:inherit;background:none;border:1px solid #eef4f544;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#eef4f5;color:#101c24}
+</style>
+</head>
+<body>
+<div id="v"></div>
+<nav><button id="bl">Lake</button><button id="br">River</button><button id="bn">Rain</button><button id="bs">Sunset</button><span>Drag on the water</span></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const N=160,SZ=48,D=SZ/(N-1),$=id=>document.getElementById(id),view=$('v');
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));view.appendChild(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(48,1,.1,400);
+const U={t:{value:0},dusk:{value:0},river:{value:0}};
+const GL=`
+uniform float t,dusk,river;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
+float fb(vec2 p){return ns(p)*.55+ns(p*2.1)*.3+ns(p*4.3)*.15;}
+vec3 sunDir(){return normalize(mix(vec3(-.3,.55,-.75),vec3(-.15,.16,-.9),dusk));}
+vec3 sky(vec3 d){float y=max(d.y,0.);
+ vec3 c=mix(mix(vec3(.72,.84,.9),vec3(1.,.55,.32),dusk),mix(vec3(.16,.38,.68),vec3(.17,.16,.38),dusk),pow(y,.5));
+ float cl=smoothstep(.45,.8,fb(d.xz/(y+.12)*1.4+t*.008));c=mix(c,mix(vec3(1),vec3(1.,.68,.55),dusk),cl*.7*smoothstep(0.,.15,y));
+ float s=max(dot(d,sunDir()),0.);c+=mix(vec3(1.,.95,.85),vec3(1.,.6,.25),dusk)*(pow(s,900.)*4.+pow(s,12.)*.25);
+ float a=atan(d.x,d.z),m=.05+.11*fb(vec2(a*4.,1.));if(d.y<m)c=mix(mix(vec3(.2,.32,.36),vec3(.2,.11,.2),dusk),c,.25);
+ return c;}`;
+const mat=(vs,fs,extra)=>new THREE.ShaderMaterial(Object.assign({uniforms:U,vertexShader:vs,fragmentShader:GL+fs},extra));
+S.add(new THREE.Mesh(new THREE.SphereGeometry(300,32,16),mat(`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`varying vec3 p;void main(){gl_FragColor=vec4(sky(normalize(p)),1.);}`,{side:THREE.BackSide})));
+const hemi=new THREE.HemisphereLight('#cfe6ff','#4a4a30',.8),sun=new THREE.DirectionalLight('#fff0d0',.8);sun.position.set(-10,18,-20);S.add(hemi,sun);
+
+const bend=z=>5*Math.sin(z*.14);
+const nz=(x,z)=>Math.sin(x*.31+z*.17)*Math.sin(z*.29-x*.11)+.5*Math.sin(x*.8)*Math.sin(z*.73);
+let river=false,rain=false;
+function ground(x,z){let e=river?Math.abs(x-bend(z))-5.5:Math.hypot(x,z*1.05)-17;e+=nz(x,z)*1.4;
+ let h=e<0?Math.max(e*.4,-3.2):e*.3+Math.max(0,e-5)*.35+nz(x*2,z*2)*.25*Math.min(e,3);
+ if(z<-24)h+=(-24-z)*.6;return Math.min(h,11);}
+
+const wg=new THREE.PlaneGeometry(SZ,SZ,N-1,N-1);wg.rotateX(-Math.PI/2);
+const M=N*N,w=new Float32Array(M*3),depth=new Float32Array(M),foam=new Float32Array(M),flow=new Float32Array(M*2),solid=new Uint8Array(M);
+let h=new Float32Array(M),hp=new Float32Array(M),a=new Float32Array(M),b=new Float32Array(M);
+const attr=(n,arr,s)=>{const q=new THREE.BufferAttribute(arr,s);wg.setAttribute(n,q);return q};
+const aw=attr('w',w,3),ad=attr('depth',depth,1),af=attr('foam',foam,1),aflow=attr('flow',flow,2);
+const water=new THREE.Mesh(wg,mat(`
+attribute vec3 w;attribute float depth,foam;attribute vec2 flow;varying vec3 P,W;varying float Dp,F;varying vec2 Fl;
+void main(){vec3 p=position;p.y+=w.x;W=w;Dp=depth;F=foam;Fl=flow;P=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,`
+varying vec3 P,W;varying float Dp,F;varying vec2 Fl;
+float wv(vec2 p){return fb(p*.9+t*.11)+fb(p*2.3-t*.17)*.45;}
+vec2 grad(vec2 p){float e=.08,c=wv(p);return vec2(wv(p+vec2(e,0))-c,wv(p+vec2(0,e))-c)/e;}
+void main(){
+ float a1=fract(t*.4),a2=fract(t*.4+.5),k=abs(a1*2.-1.);
+ vec2 g=mix(grad(P.xz-Fl*a1*2.5),grad(P.xz-Fl*a2*2.5+7.3),k);
+ vec3 n=normalize(vec3(-W.y-g.x*mix(.07,.14,river),1.,-W.z-g.y*mix(.07,.14,river)));
+ vec3 V=normalize(cameraPosition-P),r=reflect(-V,n);r.y=abs(r.y);
+ float fr=.03+.97*pow(1.-max(dot(n,V),0.),5.);
+ vec3 rf=refract(-V,n,.75);vec2 bp=P.xz+rf.xz*Dp/max(-rf.y,.3);
+ float st=ns(bp*2.2),st2=ns(bp*5.+9.);
+ vec3 bed=mix(vec3(.28,.22,.13),vec3(.66,.58,.4),st)*(.75+.5*smoothstep(.3,.7,st2));
+ float c1=1.-abs(ns(bp*1.6+t*.5)-ns(bp*1.6-t*.4+4.));
+ bed+=vec3(.9,1.,.75)*pow(c1,9.)*.35*(1.-dusk*.6)*exp(-Dp*.6);
+ vec3 deep=mix(vec3(.01,.13,.17),vec3(.03,.17,.13),river);
+ vec3 body=mix(deep,bed,exp(-Dp*vec3(1.3,.75,.65)))*mix(vec3(1),vec3(.9,.65,.6),dusk);
+ body+=vec3(0,.16,.13)*max(W.x,0.)*2.;
+ vec3 col=mix(body,sky(r),fr);
+ col+=vec3(1.,.85,.6)*pow(max(dot(r,sunDir()),0.),260.)*3.;
+ float fn=mix(fb((P.xz-Fl*a1*2.5)*3.),fb((P.xz-Fl*a2*2.5)*3.+3.),k);
+ float f=clamp(smoothstep(.62-F*.4,.95-F*.3,fn)*F+(1.-smoothstep(0.,.22,Dp))*fn*.9,0.,1.);
+ col=mix(col,mix(vec3(.93,.97,.98),vec3(1.,.8,.7),dusk),f);
+ col=mix(col,sky(normalize(vec3(-V.x,.03,-V.z))),smoothstep(35.,90.,length(cameraPosition-P)));
+ gl_FragColor=vec4(col,1.);}`));
+water.frustumCulled=false;S.add(water);
+
+const tg=new THREE.PlaneGeometry(110,110,180,180);tg.rotateX(-Math.PI/2);
+tg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tg.attributes.position.count*3),3));
+S.add(new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true})));
+const inst=(g,color,n)=>{const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color,flatShading:true,side:THREE.DoubleSide}),n);m.frustumCulled=false;S.add(m);return m};
+const rocks=inst(new THREE.DodecahedronGeometry(1,1),'#777970',60),pines=inst(new THREE.ConeGeometry(1,3.4,7),'#234a33',600),leaves=inst(new THREE.CircleGeometry(.22,6),'#e8763a',90),o=new THREE.Object3D();
+const put=(m,i,x,y,z,sx,sy,sz,ry)=>{o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(0,ry,0);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.instanceMatrix.needsUpdate=true};
+const rand=(a,b)=>a+Math.random()*(b-a);
+const L=Array.from({length:90},()=>({x:0,z:0,vx:0,vz:0,a:rand(0,6)}));
+const idx=(x,z)=>Math.max(1,Math.min(N-2,Math.round((z+SZ/2)/D)))*N+Math.max(1,Math.min(N-2,Math.round((x+SZ/2)/D)));
+function spawn(l,top){for(let k=0;k<50;k++){l.z=top?rand(-22,-18):rand(-16,16);l.x=river?bend(l.z)+rand(-4,4):rand(-13,13);if(depth[idx(l.x,l.z)]>.3)break}l.vx=l.vz=0}
+
+function setMode(r){river=r;U.river.value=r?1:0;h.fill(0);hp.fill(0);
+ const p=tg.attributes.position,c=tg.attributes.color,col=new THREE.Color();
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=ground(x,z);p.setY(i,y);
+  col.set(y<.15?'#8d7b58':y<.7?'#b3a47c':y<5?'#55783a':'#6d7260').multiplyScalar(.85+.15*nz(x*4,z*4));c.setXYZ(i,col.r,col.g,col.b)}
+ p.needsUpdate=c.needsUpdate=true;tg.computeVertexNormals();
+ const stones=[];for(let i=0;i<60;i++){let x,z,s;const mid=r&&i<18;
+  if(mid){z=-18+i*2.1;x=bend(z)+rand(-3.2,3.2);s=rand(.35,.85)}
+  else{const q=rand(0,6.28);z=r?rand(-23,23):Math.sin(q)*16;x=r?bend(z)+(i%2?5.5:-5.5)+rand(-.5,.5):Math.cos(q)*17;s=rand(.3,1.1)}
+  stones.push([x,z,s,mid]);put(rocks,i,x,Math.max(ground(x,z),-.25),z,s,s*.7,s,rand(0,6))}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=-SZ/2+i*D,z=-SZ/2+j*D,g=ground(x,z);
+  depth[k]=Math.max(0,-g);solid[k]=g>.05?1:0;let u=0,v=0,f=0;
+  if(r){const slope=.7*Math.cos(z*.14),len=Math.hypot(slope,1),sp=1.8*Math.min(1,depth[k]*.9);u=slope/len*sp;v=sp/len;}
+  for(const[sx,sz,s,mid]of stones){const dx=x-sx,dz=z-sz,d=Math.hypot(dx,dz);
+   if(mid){if(d<s*.9)solid[k]=1;
+    if(d<s*2.5){const q=s*s/Math.max(d*d,s*s);u+=(dx*dz)/(d*d+.01)*q*1.4;v-=(dx*dx)/(d*d+.01)*q*1.2}
+    const down=dz-.7*Math.cos(sz*.14)*0;if(down>-s&&down<6)f=Math.max(f,Math.exp(-Math.pow((dx-.7*Math.cos(sz*.14)*dz)/(s*.9),2))*(1-down/6))}}
+  flow[k*2]=u;flow[k*2+1]=v;foam[k]=f}
+ ad.needsUpdate=af.needsUpdate=aflow.needsUpdate=true;
+ let n=0;for(let i=0;i<4000&&n<600;i++){const x=rand(-45,45),z=rand(-48,30),y=ground(x,z);if(y>.8&&(z<12||Math.abs(x)>20)){const s=rand(.5,1.1);put(pines,n++,x,y+1.5*s,z,s,s,s,0)}}pines.count=n;
+ L.forEach(l=>spawn(l));
+ $('bl').setAttribute('aria-pressed',!r);$('br').setAttribute('aria-pressed',r)}
+
+function drop(x,z,amp,rad){const ci=Math.round((x+SZ/2)/D),cj=Math.round((z+SZ/2)/D);
+ for(let j=-rad;j<=rad;j++)for(let i=-rad;i<=rad;i++){const x2=ci+i,y2=cj+j,q=Math.hypot(i,j)/rad;
+  if(x2>0&&y2>0&&x2<N-1&&y2<N-1&&q<1)h[y2*N+x2]+=amp*(Math.cos(q*Math.PI)+1)/2}}
+const sample=(f,x,y)=>{const i=x|0,j=y|0,fx=x-i,fy=y-j,k=j*N+i;return (f[k]*(1-fx)+f[k+1]*fx)*(1-fy)+(f[k+N]*(1-fx)+f[k+N+1]*fx)*fy};
+function step(){
+ if(river){const s=1/60/D;for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i,x=Math.max(0,Math.min(N-1.01,i-flow[k*2]*s)),y=Math.max(0,Math.min(N-1.01,j-flow[k*2+1]*s));a[k]=sample(h,x,y);b[k]=sample(hp,x,y)}
+  [h,a]=[a,h];[hp,b]=[b,hp];
+  for(let n=0;n<5;n++){const x=rand(-7,7),z=rand(-22,22),k=idx(bend(z)+x,z);if(!solid[k])drop(bend(z)+x,z,rand(-.025,.025)*(1+foam[k]*2),3)}}
+ if(rain)for(let n=0;n<4;n++)drop(rand(-20,20),rand(-20,20),-.09,2);
+ for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;if(solid[k]){hp[k]=0;continue}const c=h[k];
+  const s=(solid[k-1]?c:h[k-1])+(solid[k+1]?c:h[k+1])+(solid[k-N]?c:h[k-N])+(solid[k+N]?c:h[k+N]);
+  hp[k]=(c+(c-hp[k])+(s-4*c)*.45)*.992}
+ [h,hp]=[hp,h]}
+
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();let down=false;
+function poke(e){const r=R.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},C);
+ if(ray.ray.intersectPlane(plane,hit))drop(hit.x,hit.z,-.22,4)}
+view.onpointerdown=e=>{down=true;poke(e)};view.onpointermove=e=>down&&poke(e);onpointerup=onpointercancel=()=>down=false;
+$('bl').onclick=()=>setMode(false);$('br').onclick=()=>setMode(true);
+$('bn').onclick=()=>{rain=!rain;$('bn').setAttribute('aria-pressed',rain)};
+$('bs').onclick=()=>{const d=U.dusk.value=1-U.dusk.value;$('bs').setAttribute('aria-pressed',!!d);sun.color.set(d?'#ff9a55':'#fff0d0');hemi.intensity=d?.55:.8};
+function size(){const W=view.clientWidth,H=view.clientHeight;R.setSize(W,H);C.aspect=W/H;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();setMode(false);
+let last=0,acc=0;
+R.setAnimationLoop(ms=>{const dt=Math.min(.05,(ms-last)/1000);last=ms;acc+=dt;U.t.value=ms/1000;
+ let n=0;while(acc>1/60&&n++<3){step();acc-=1/60}if(n>=3)acc=0;
+ for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;w[k*3]=h[k];w[k*3+1]=(h[k+1]-h[k-1])/(2*D);w[k*3+2]=(h[k+N]-h[k-N])/(2*D)}aw.needsUpdate=true;
+ L.forEach((l,i)=>{const k=idx(l.x,l.z),e=Math.min(1,dt*2);
+  l.vx+=(flow[k*2]-l.vx)*e-w[k*3+1]*dt*6;l.vz+=(flow[k*2+1]-l.vz)*e-w[k*3+2]*dt*6;
+  const x=l.x+l.vx*dt,z=l.z+l.vz*dt;
+  if(solid[idx(x,z)]){l.vx*=-.4;l.vz*=-.4;l.vx+=rand(-.3,.3)}else{l.x=x;l.z=z}
+  if(Math.abs(l.z)>22||(river&&Math.hypot(l.vx,l.vz)<.05))spawn(l,river);
+  l.a+=l.vx*dt;put(leaves,i,l.x,h[k]+.04,l.z,1,1,1,0);o.rotation.set(-1.57+w[k*3+2],-w[k*3+1],l.a);o.updateMatrix();leaves.setMatrixAt(i,o.matrix)});
+ const far=Math.max(1,1.2/C.aspect);C.position.set(Math.sin(ms*.00008)*2,(river?11:9)*far,(river?27:25)*far);C.lookAt(0,0,-3);
+ R.render(S,C)});
+</script>
+</body>
+</html>

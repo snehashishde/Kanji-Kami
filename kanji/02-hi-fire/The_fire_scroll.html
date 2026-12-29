@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>火 The fire scroll</title>
+<meta name="claude:search" content="An ink scroll teaching the Japanese kanji 火 (fire). Four drawings side by side show flames becoming the character, with on'yomi, kun'yomi, romaji, a memory story and example words.">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;min-height:100%}
+body{background:#1b1a18;color:#141210;font:500 16px/1.5 'Shippori Mincho',serif;overflow-x:hidden}
+main{position:relative;width:min(92vw,540px);margin:48px auto 32px;filter:drop-shadow(0 18px 22px #000a)}
+main:before{content:"";position:absolute;left:25%;right:25%;top:-32px;height:40px;background:#0d0c0b;clip-path:polygon(0 100%,50% 0,100% 100%,99% 100%,50% 7%,1% 100%)}
+.rod{position:relative;z-index:2;height:30px;margin:0 -2px;border-radius:15px;background:linear-gradient(#050505,#4a4742 35%,#1c1b19 65%,#000)}
+.rod:before,.rod:after{content:"";position:absolute;top:-4px;width:22px;height:38px;border-radius:7px;background:linear-gradient(#000,#3a3733 35%,#141311 65%,#000)}
+.rod:before{left:-10px}.rod:after{right:-10px}
+#clip{overflow:hidden;min-height:0;margin:-4px 14px}
+#paper{position:relative;padding:28px 22px 34px;text-align:center;background-color:#e6ddc8;box-shadow:inset 0 0 40px #5a4e3866}
+h1{font:400 34px 'Yuji Syuku',serif;margin:0}
+#steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 0}
+figure{margin:0;font-size:13px;line-height:1.3}figure canvas{width:100%;aspect-ratio:1;display:block}
+h2{font:400 22px 'Yuji Syuku',serif;margin:32px 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two b{display:block;font:400 34px 'Yuji Syuku',serif}
+ul{list-style:none;margin:0;padding:0}li{padding:3px 0}
+.seal{display:inline-block;margin-top:18px;padding:8px 10px;background:#141210;color:#e6ddc8;font:400 26px/1.1 'Yuji Syuku',serif;border-radius:6px;rotate:-4deg}
+</style>
+</head>
+<body>
+<main>
+<div class="rod"></div>
+<div id="roll"><div id="clip"><article id="paper">
+<h1>火 fire</h1>
+<div id="steps">
+<figure><canvas width="680" height="680" aria-label="A burning fire"></canvas><figcaption>A blazing fire</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="A simple flame with sparks"></canvas><figcaption>Flame and sparks</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="Flame strokes"></canvas><figcaption>Shaped by the brush</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="The kanji 火"></canvas><figcaption>Today’s 火</figcaption></figure>
+</div>
+<div class="two">
+<div><h2>On’yomi 音読み</h2><b lang="ja">カ</b>ka</div>
+<div><h2>Kun’yomi 訓読み</h2><b lang="ja">ひ・ほ</b>hi, ho</div>
+</div>
+<h2>Memory story</h2>
+<p>A <strong>person</strong> (人) stands in the middle, waving both arms, while two <strong>sparks</strong> fly beside them: <strong>fire</strong>!</p>
+<p>For the sounds: “<strong>Hi</strong>ss” goes the <strong>hi</strong>, and it burns the <strong>ca</strong>mpfire logs (<strong>ka</strong>).</p>
+<h2>Words to keep</h2>
+<ul><li lang="ja">花火　<span lang="en">hanabi, fireworks</span></li><li lang="ja">火曜日　<span lang="en">kayōbi, Tuesday</span></li><li lang="ja">火山　<span lang="en">kazan, volcano</span></li><li lang="ja">火事　<span lang="en">kaji, a house fire</span></li></ul>
+</article></div></div>
+<div class="rod"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a);
+/* parchment: stains and fibres generated once */
+(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#e6ddc8';g.fillRect(0,0,512,512);
+for(let i=0;i<90;i++){const x=rnd(60,450),y=rnd(60,450),r=rnd(10,60),q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,i%3?'rgba(80,70,50,.09)':'rgba(255,252,240,.25)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
+for(let i=0;i<5000;i++){g.strokeStyle=i%2?'rgba(50,45,35,.16)':'rgba(255,253,245,.35)';const x=rnd(0,512),y=rnd(0,512);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-7,7),y+rnd(-2,2));g.stroke()}
+$('paper').style.backgroundImage=`url(${c.toDataURL()})`})();
+
+/* four stages, all symmetrical black ink */
+const INK='#141210',PAPER='#e6ddc8';
+function shape(g,d,fill,w){const p=new Path2D(d);if(fill){g.fillStyle=fill;g.fill(p)}if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke(p)}}
+const STAGES=[
+ g=>{shape(g,'M340 60C420 180 370 230 440 300C470 260 480 220 470 190C580 300 590 420 520 510C470 580 390 600 340 600C290 600 210 580 160 510C90 420 100 300 210 190C200 220 210 260 240 300C310 230 260 180 340 60Z',INK);
+  shape(g,'M340 270C390 350 440 400 430 470C420 540 380 565 340 565C300 565 260 540 250 470C240 400 290 350 340 270Z',PAPER);shape(g,'M340 400C370 445 390 470 385 505C378 550 302 550 295 505C290 470 310 445 340 400Z',INK)},
+ g=>{shape(g,'M340 100C390 250 430 330 500 440C520 520 440 560 340 560C240 560 160 520 180 440C250 330 290 250 340 100Z',null,32);shape(g,'M130 180Q170 230 165 290Q120 260 130 180ZM550 180Q510 230 515 290Q560 260 550 180Z',INK,12)},
+ g=>shape(g,'M340 100Q360 380 120 570M340 320Q420 500 565 570M150 200Q200 260 180 350M535 195Q500 270 450 310',null,42),
+ g=>{shape(g,'M312 96Q350 88 374 112Q366 300 320 410Q260 530 118 590L108 574Q240 490 285 380Q318 290 312 96Z',INK);shape(g,'M340 318Q400 470 584 556L580 572Q520 570 478 592Q370 480 322 350Z',INK);
+  shape(g,'M148 196Q214 240 206 330Q196 370 172 350Q176 270 148 196Z',INK);shape(g,'M524 180Q566 188 560 212Q510 290 444 326Q500 250 524 180Z',INK)}];
+STAGES.forEach((draw,i)=>{const g=document.querySelectorAll('figure canvas')[i].getContext('2d');g.lineCap=g.lineJoin='round';draw(g)});
+</script>
+</body>
+</html>

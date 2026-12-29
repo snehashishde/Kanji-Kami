@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>山 The mountain scroll</title>
+<meta name="claude:search" content="An ink scroll teaching the Japanese kanji 山 (mountain). Four drawings side by side show three peaks becoming the character, with on'yomi, kun'yomi, romaji, a memory story and example words.">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;min-height:100%}
+body{background:#1b1a18;color:#141210;font:500 16px/1.5 'Shippori Mincho',serif;overflow-x:hidden}
+main{position:relative;width:min(92vw,540px);margin:48px auto 32px;filter:drop-shadow(0 18px 22px #000a)}
+main:before{content:"";position:absolute;left:25%;right:25%;top:-32px;height:40px;background:#0d0c0b;clip-path:polygon(0 100%,50% 0,100% 100%,99% 100%,50% 7%,1% 100%)}
+.rod{position:relative;z-index:2;height:30px;margin:0 -2px;border-radius:15px;background:linear-gradient(#050505,#4a4742 35%,#1c1b19 65%,#000)}
+.rod:before,.rod:after{content:"";position:absolute;top:-4px;width:22px;height:38px;border-radius:7px;background:linear-gradient(#000,#3a3733 35%,#141311 65%,#000)}
+.rod:before{left:-10px}.rod:after{right:-10px}
+#clip{overflow:hidden;min-height:0;margin:-4px 14px}
+#paper{position:relative;padding:28px 22px 34px;text-align:center;background-color:#e6ddc8;box-shadow:inset 0 0 40px #5a4e3866}
+h1{font:400 34px 'Yuji Syuku',serif;margin:0}
+#steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 0}
+figure{margin:0;font-size:13px;line-height:1.3}figure canvas{width:100%;aspect-ratio:1;display:block}
+h2{font:400 22px 'Yuji Syuku',serif;margin:32px 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two b{display:block;font:400 34px 'Yuji Syuku',serif}
+ul{list-style:none;margin:0;padding:0}li{padding:3px 0}
+.seal{display:inline-block;margin-top:18px;padding:8px 10px;background:#141210;color:#e6ddc8;font:400 26px/1.1 'Yuji Syuku',serif;border-radius:6px;rotate:-4deg}
+</style>
+</head>
+<body>
+<main>
+<div class="rod"></div>
+<div id="roll"><div id="clip"><article id="paper">
+<h1>山 mountain</h1>
+<div id="steps">
+<figure><canvas width="680" height="680" aria-label="Three snowy mountain peaks"></canvas><figcaption>Peaks on the land</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="Three simple pointed peaks"></canvas><figcaption>Three sharp shapes</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="Three tall strokes on a base"></canvas><figcaption>Thinned by the brush</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="The kanji 山"></canvas><figcaption>Today’s 山</figcaption></figure>
+</div>
+<div class="two">
+<div><h2>On’yomi 音読み</h2><b lang="ja">サン・セン</b>san, sen</div>
+<div><h2>Kun’yomi 訓読み</h2><b lang="ja">やま</b>yama</div>
+</div>
+<h2>Memory story</h2>
+<p>Three peaks stand on one piece of ground. The tallest is in the <strong>middle</strong>, with a smaller friend on each side: a <strong>mountain</strong> range.</p>
+<p>For the sounds: “<strong>Ya</strong>! <strong>Ma</strong>, look at the mountain!” (<strong>yama</strong>). And Fuji-<strong>san</strong> is the most famous <strong>san</strong>.</p>
+<h2>Words to keep</h2>
+<ul><li lang="ja">富士山　<span lang="en">Fujisan, Mount Fuji</span></li><li lang="ja">火山　<span lang="en">kazan, volcano</span></li><li lang="ja">登山　<span lang="en">tozan, mountain climbing</span></li><li lang="ja">山道　<span lang="en">yamamichi, mountain path</span></li></ul>
+</article></div></div>
+<div class="rod"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a);
+/* parchment: stains and fibres generated once */
+(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#e6ddc8';g.fillRect(0,0,512,512);
+for(let i=0;i<90;i++){const x=rnd(60,450),y=rnd(60,450),r=rnd(10,60),q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,i%3?'rgba(80,70,50,.09)':'rgba(255,252,240,.25)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
+for(let i=0;i<5000;i++){g.strokeStyle=i%2?'rgba(50,45,35,.16)':'rgba(255,253,245,.35)';const x=rnd(0,512),y=rnd(0,512);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-7,7),y+rnd(-2,2));g.stroke()}
+$('paper').style.backgroundImage=`url(${c.toDataURL()})`})();
+
+/* four stages, all symmetrical black ink */
+const INK='#141210',PAPER='#e6ddc8';
+function shape(g,d,fill,w){const p=new Path2D(d);if(fill){g.fillStyle=fill;g.fill(p)}if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke(p)}}
+const STAGES=[
+ g=>{shape(g,'M40 540L170 260L300 540Z',INK);shape(g,'M380 540L510 260L640 540Z',INK);
+  shape(g,'M150 540L340 110L530 540Z',INK,12);g.strokeStyle=PAPER;g.lineWidth=10;g.stroke(new Path2D('M150 540L340 110L530 540'));
+  shape(g,'M340 125L268 288L304 262L340 300L376 262L412 288Z',PAPER);shape(g,'M170 273L135 348L170 325L205 348Z',PAPER);shape(g,'M510 273L475 348L510 325L545 348Z',PAPER);
+  shape(g,'M40 575H640M130 615H550',null,18)},
+ g=>shape(g,'M60 540L170 280L260 540M220 540L340 110L460 540M420 540L510 280L620 540M60 540H620',null,32),
+ g=>shape(g,'M340 100Q326 330 340 540M130 250Q158 400 130 540Q340 556 550 540Q522 400 550 250',null,40),
+ g=>{shape(g,'M314 100Q346 92 368 112L362 520H318Z',INK);shape(g,'M118 262Q148 252 170 272L166 520H122Z',INK);shape(g,'M510 248Q540 238 562 258L558 590Q534 602 516 588Z',INK);shape(g,'M122 500H540V546Q330 540 122 552Z',INK)}];
+STAGES.forEach((draw,i)=>{const g=document.querySelectorAll('figure canvas')[i].getContext('2d');g.lineCap=g.lineJoin='round';draw(g)});
+</script>
+</body>
+</html>

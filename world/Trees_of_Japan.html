@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trees of Japan</title>
+<meta name="claude:search" content="A 3D scene of seven Japanese trees, including cherry, maple, black pine, ginkgo, cedar and plum, plus a temple garden with a pond and torii gate. Drag to rotate, zoom and pick a view. Built with three.js.">
+<style>
+:root{--ink:#1f2a33;--paper:#f6f7f4;--line:#1f2a3333;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#eef1ee;--paper:#1b242c;--line:#eef1ee33;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#eef1ee;--paper:#1b242c;--line:#eef1ee33}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--paper);color:var(--ink);font:15px/1.4 "Shippori Mincho",Georgia,serif;display:flex;flex-direction:column}
+#view{flex:1;min-height:0;touch-action:none}
+canvas{display:block}
+nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:10px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);padding:6px 14px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+p{margin:0;text-align:center;padding:0 12px 10px;min-height:2.8em}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="view"></div>
+<nav></nav>
+<p id="note"></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+let seed=7;const rnd=(a=0,b=1)=>a+(b-a)*((seed=seed*16807%2147483647)/2147483647);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const view=document.getElementById('view');
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;R.shadowMap.type=THREE.PCFSoftShadowMap;
+view.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color('#bfd3dc');S.fog=new THREE.Fog('#bfd3dc',45,110);
+const C=new THREE.PerspectiveCamera(40,1,.1,200);
+const O=new THREE.OrbitControls(C,R.domElement);O.enableDamping=true;O.maxPolarAngle=1.55;O.minDistance=4;O.maxDistance=140;
+S.add(new THREE.HemisphereLight('#e8f2ff','#5d6b45',.75));
+const sun=new THREE.DirectionalLight('#fff0d8',.85);sun.position.set(14,24,12);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:90});sun.shadow.bias=-.0005;S.add(sun);
+
+function tex(w,draw,shade){const c=document.createElement('canvas');c.width=c.height=w;const g=c.getContext('2d');g.save();draw(g,w);g.restore();
+ if(shade){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';const h=g.createLinearGradient(0,0,w,w);h.addColorStop(0,'rgba(255,255,255,.25)');h.addColorStop(1,'rgba(60,20,10,.3)');g.fillStyle=h;g.fillRect(0,0,w,w);for(let i=0;i<500;i++){g.fillStyle=i%2?'rgba(0,0,0,.12)':'rgba(255,255,255,.14)';g.fillRect(rnd(0,w),rnd(0,w),2,2)}}
+ const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+const noise=(base,cols,n,rep)=>{const t=tex(256,(g,w)=>{g.fillStyle=base;g.fillRect(0,0,w,w);for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.length];g.beginPath();g.ellipse(rnd(0,w),rnd(0,w),rnd(.5,3),rnd(.5,2),rnd(0,3),0,7);g.fill()}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t};
+function bark(base,dark,horizontal){const t=tex(256,(g,w)=>{g.fillStyle=base;g.fillRect(0,0,w,w);
+ for(let i=0;i<700;i++){g.fillStyle=rnd()<.7?dark:'rgba(255,240,220,.15)';const x=rnd(0,w),y=rnd(0,w);
+ horizontal?g.fillRect(x,y,rnd(8,35),rnd(1,3)):g.fillRect(x,y,rnd(2,7),rnd(10,45))}
+ for(let i=0;i<(horizontal?60:110);i++){let x=rnd(0,256),y=rnd(0,256);const pts=[[x,y]];for(let k=0;k<5;k++){horizontal?(x+=rnd(4,10),y+=rnd(-2,2)):(y+=rnd(6,14),x+=rnd(-4,4));pts.push([x,y])}
+  [[dark,3,0],['rgba(255,235,205,.22)',1.5,3]].forEach(([c,lw,off])=>{g.strokeStyle=c;g.lineWidth=lw;g.beginPath();pts.forEach(p=>g.lineTo(p[0]+off,p[1]+(horizontal?off:0)));g.stroke()})}
+ for(let i=0;i<40;i++){g.fillStyle='rgba(130,150,95,.3)';g.beginPath();g.arc(rnd(0,256),rnd(0,256),rnd(2,9),0,7);g.fill()}});
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
+
+C.far=400;
+const ground=new THREE.Mesh(new THREE.CircleGeometry(120,64),new THREE.MeshLambertMaterial({map:(()=>{const t=tex(256,(g,w)=>{g.fillStyle='#71834a';g.fillRect(0,0,w,w);for(let i=0;i<4000;i++){g.fillStyle=['#5f7340','#86975a','#697c43'][i%3];g.fillRect(rnd(0,w),rnd(0,w),2,3)}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(30,30);return t})()}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+
+/* tapered limb along a curve, appended to shared buffers */
+function limb(B,pts,r0,r1){const curve=new THREE.CatmullRomCurve3(pts),n=10,m=r0>.2?12:6,F=curve.computeFrenetFrames(n,false),base=B.p.length/3,len=curve.getLength();
+ for(let i=0;i<=n;i++){const t=i/n,c=curve.getPointAt(t),r=r0+(r1-r0)*t;
+  for(let j=0;j<=m;j++){const a=j/m*Math.PI*2,k=r*(1+.1*Math.sin(a*5+i));
+   const d=F.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(F.binormals[i],Math.sin(a));
+   B.p.push(c.x+d.x*k,c.y+d.y*k,c.z+d.z*k);B.u.push(j/m*Math.max(1,Math.round(r0*5)),t*len*.6)}}
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=base+i*(m+1)+j,b=a+m+1;B.i.push(a,a+1,b,b,a+1,b+1)}
+ return curve}
+function wood(B,map){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));g.setIndex(B.i);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.06,roughness:.95}));m.castShadow=m.receiveShadow=true;return m}
+function foliage(list,map,size,colors){const mat=new THREE.MeshLambertMaterial({map,alphaTest:.45,side:THREE.DoubleSide,emissive:'#222'});
+ const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(size,size),mat,list.length),o=new THREE.Object3D(),c=new THREE.Color();
+ list.forEach((l,i)=>{o.position.copy(l.p);o.rotation.set((l.flat?-1.57:0)+rnd(-.7,.7),rnd(-.7,.7),rnd(0,6.28));o.scale.setScalar(rnd(.7,1.25));o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(colors[Math.floor(rnd(0,colors.length))]))});
+ m.castShadow=true;m.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.45});return m}
+
+/* recursive branching: lift >0 reaches up, <0 droops */
+function grow(B,L,start,dir,len,r,depth,o){const pts=[start.clone()],d=dir.clone().normalize();let p=start.clone();
+ for(let i=0;i<4;i++){d.x+=rnd(-o.wig,o.wig);d.z+=rnd(-o.wig,o.wig);d.y+=rnd(-o.wig,o.wig)+o.lift;d.normalize();p=p.clone().addScaledVector(d,len/4);pts.push(p)}
+ const curve=limb(B,pts,r,depth?r*.6:r*.25);
+ if(depth<=1)for(let i=0;i<o.n;i++){const q=curve.getPointAt(rnd(.2,1));q.x+=rnd(-o.s,o.s);q.z+=rnd(-o.s,o.s);q.y+=rnd(-o.s,o.s)*o.sy;L.push({p:q,flat:o.flat})}
+ if(!depth)return;
+ const turn=rnd(0,6.28);
+ for(let k=0;k<3;k++){const t=k==2?1:rnd(.4,.85),a=turn+k*2.1,nd=curve.getTangentAt(t).add(V(Math.cos(a)*o.spread,rnd(-.1,.4),Math.sin(a)*o.spread));
+  grow(B,L,curve.getPointAt(t),nd,len*rnd(.65,.82),r*(k==2?.58:.48),depth-1,o)}}
+
+const flower=tex(128,g=>{for(let f=0;f<6;f++){const x=rnd(28,100),y=rnd(28,100);for(let i=0;i<5;i++){g.save();g.translate(x,y);g.rotate(i*1.2566);g.fillStyle='#fff';g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-16,-10,-13,-27,-3,-23);g.lineTo(0,-19);g.lineTo(3,-23);g.bezierCurveTo(13,-27,16,-10,0,0);g.fill();g.restore()}g.fillStyle='#d9778f';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='#e8b640';for(let k=0;k<7;k++)g.fillRect(x+rnd(-7,7),y+rnd(-7,7),2,2)}},true);
+const maple=tex(128,g=>{g.translate(64,64);g.fillStyle='#fff';g.beginPath();for(let i=0;i<7;i++){const a=-1.57+(i-3)*.82,l=60-Math.abs(i-3)*7;g.lineTo(Math.cos(a-.41)*15,Math.sin(a-.41)*15);g.lineTo(Math.cos(a)*l,Math.sin(a)*l)}g.lineTo(0,18);g.fill();g.strokeStyle='#caa';g.lineWidth=2;for(let i=0;i<7;i++){const a=-1.57+(i-3)*.82;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*40,Math.sin(a)*40);g.stroke()}},true);
+const fan=tex(128,g=>{for(let f=0;f<4;f++){g.save();g.translate(rnd(40,88),rnd(55,100));g.rotate(rnd(-1.4,1.4));g.fillStyle='#fff';g.beginPath();g.moveTo(0,8);g.arc(0,8,46,-2.5,-1.68);g.lineTo(0,-22);g.arc(0,8,46,-1.46,-.64);g.fill();g.strokeStyle='#bba';for(let a=-2.4;a<-.7;a+=.17){g.beginPath();g.moveTo(0,8);g.lineTo(Math.cos(a)*42,8+Math.sin(a)*42);g.stroke()}g.restore()}},true);
+const needles=tex(128,g=>{g.lineWidth=2;for(let i=0;i<110;i++){const a=rnd(0,6.28),l=rnd(35,62);g.strokeStyle=i%3?'#fff':'#bbb';g.beginPath();g.moveTo(64,64);g.lineTo(64+Math.cos(a)*l,64+Math.sin(a)*l);g.stroke()}});
+
+function sakura(){const T=new THREE.Group(),B={p:[],u:[],i:[]},L=[];
+ limb(B,[V(0,-.2,0),V(.1,.3,0),V(0,1.3,.1),V(.2,2.5,0)],1,.5);
+ for(let i=0;i<5;i++){const a=i*1.26+rnd(-.2,.2);grow(B,L,V(.1,rnd(1.8,2.5),0),V(Math.cos(a),rnd(.6,1.1),Math.sin(a)),rnd(2.8,3.4),.33,3,{wig:.2,lift:-.02,spread:.85,n:13,s:.4,sy:.8})}
+ T.add(wood(B,bark('#4d3a37','#2b1f1e',true)),foliage(L,flower,.55,['#ffd9e4','#ffc6d6','#fff0f4','#f7b4c8']));return T}
+function momiji(){const T=new THREE.Group(),B={p:[],u:[],i:[]},L=[];
+ for(let i=0;i<4;i++){const a=i*1.6,b=V(Math.cos(a)*.25,-.1,Math.sin(a)*.25),top=V(Math.cos(a)*1.1,rnd(2,3.6),Math.sin(a)*1.1);
+  limb(B,[b,b.clone().lerp(top,.5).add(V(rnd(-.3,.3),0,rnd(-.3,.3))),top],.3,.18);
+  for(let k=0;k<2;k++)grow(B,L,top,V(Math.cos(a+k-.5),k*.7+.1,Math.sin(a+k-.5)),rnd(1.9,2.5),.16,2,{wig:.22,lift:.02,spread:1,n:32,s:.55,sy:.2,flat:true})}
+ T.add(wood(B,bark('#77706a','#4a433e',false)),foliage(L,maple,.36,['#c2261b','#d9431c','#e8701f','#a9151c']));return T}
+function pine(){const T=new THREE.Group(),B={p:[],u:[],i:[]},L=[];
+ const trunk=limb(B,[V(0,-.2,0),V(-.5,1.5,.2),V(.6,3.2,-.1),V(-.2,4.9,0),V(.7,6.4,.1)],.65,.12);
+ const pad=(c,r)=>{for(let i=0;i<r*r*150;i++){const a=rnd(0,6.28),d=Math.sqrt(rnd())*r;L.push({p:V(c.x+Math.cos(a)*d,c.y+(1-d*d/r/r)*rnd(0,.55),c.z+Math.sin(a)*d),flat:rnd()<.6})}};
+ [[.3,0,3.4],[.42,2.9,3],[.55,1.4,2.6],[.66,4.3,2.5],[.77,.3,2],[.87,3.3,1.6]].forEach(([t,a,l])=>{const s=trunk.getPointAt(t),dir=V(Math.cos(a),0,Math.sin(a));
+  const e=s.clone().addScaledVector(dir,l).add(V(0,.2,0));
+  limb(B,[s,s.clone().lerp(e,.4).add(V(0,-.35,rnd(-.3,.3))),e],.22*(1.2-t),.05);pad(e,l*.45);
+  for(const side of[-1,1]){const q=s.clone().lerp(e,.6).add(V(-dir.z*side*l*.35,.1,dir.x*side*l*.35));limb(B,[s.clone().lerp(e,.45),q],.07,.03);pad(q,l*.27)}});
+ pad(trunk.getPointAt(1),1.25);
+ T.add(wood(B,bark('#4a3b33','#1d1512',false)),foliage(L,needles,.48,['#2f4d31','#3d5f38','#274229','#4c6b3c']));return T}
+
+function weeping(){const T=new THREE.Group(),B={p:[],u:[],i:[]},L=[];
+ limb(B,[V(0,-.2,0),V(.3,1.4,0),V(-.1,2.8,.1),V(0,4.6,0)],.75,.3);
+ for(let i=0;i<11;i++){const a=i*2.4,r=rnd(2,3.8),h=rnd(4.6,6);const c=limb(B,[V(0,rnd(3,4.5),0),V(Math.cos(a)*r*.5,h,Math.sin(a)*r*.5),V(Math.cos(a)*r,h-.8,Math.sin(a)*r)],.18,.03);
+  for(let k=0;k<9;k++){const q=c.getPointAt(rnd(.35,1)),len=rnd(1.5,q.y-.8);for(let y=0;y<len;y+=.17)L.push({p:V(q.x+rnd(-.1,.1),q.y-y,q.z+rnd(-.1,.1))})}}
+ T.add(wood(B,bark('#54403c','#2b1f1e',true)),foliage(L,flower,.26,['#ffc1d5','#f79ab9','#ffdbe6']));return T}
+function ginkgo(){const T=new THREE.Group(),B={p:[],u:[],i:[]},L=[];
+ limb(B,[V(0,-.2,0),V(.05,3,0),V(-.05,6,0),V(0,8.5,0)],.7,.08);
+ for(let i=0;i<13;i++){const a=i*2.4,y=1.8+i*.48;grow(B,L,V(0,y,0),V(Math.cos(a),.55,Math.sin(a)),3-i*.14,.2-i*.01,1,{wig:.1,lift:.07,spread:.7,n:65,s:.45,sy:1})}
+ T.add(wood(B,bark('#857a6a','#50483c',false)),foliage(L,fan,.34,['#f4c61d','#ffda3a','#e3a915']));return T}
+function cedar(){const T=new THREE.Group(),B={p:[],u:[],i:[]},L=[];
+ limb(B,[V(0,-.2,0),V(0,3,0),V(.05,7,0),V(0,10.5,0)],.6,.04);
+ for(let i=0;i<60;i++){const a=i*2.4,y=2.2+i*.135,l=(10.8-y)*.33+.3,s=V(0,y,0),e=V(Math.cos(a)*l,y-l*.15,Math.sin(a)*l);limb(B,[s,s.clone().lerp(e,.5).add(V(0,-.2,0)),e],.07,.015);
+  for(let k=0;k<l*24;k++){const q=s.clone().lerp(e,rnd(.25,1.05));q.x+=rnd(-.3,.3);q.z+=rnd(-.3,.3);q.y+=rnd(-.3,.1);L.push({p:q})}}
+ T.add(wood(B,bark('#7a4a36','#3f2318',false)),foliage(L,needles,.42,['#23452f','#2f5436','#3d6138']));return T}
+function ume(){const T=new THREE.Group(),B={p:[],u:[],i:[]},L=[];
+ limb(B,[V(0,-.2,0),V(.6,.8,0),V(-.2,1.6,.3),V(.3,2.3,0)],.6,.35);
+ for(let i=0;i<4;i++){const a=i*1.7;grow(B,L,V(.3,2.2,0),V(Math.cos(a),rnd(.5,1.2),Math.sin(a)),rnd(2.2,2.8),.24,3,{wig:.45,lift:.02,spread:.9,n:5,s:.15,sy:1})}
+ T.add(wood(B,bark('#3a302c','#14100e',false)),foliage(L,flower,.36,['#e8406f','#f26a8d','#fff2f4']));return T}
+const trees=[
+ ['Cherry',sakura(),-11,'Somei-Yoshino cherry (sakura): a short, thick trunk, wide spreading crown and pale blossom that opens before the leaves.'],
+ ['Maple',momiji(),0,'Japanese maple (momiji): several slender stems and flat, layered sprays of seven-lobed leaves in autumn red.'],
+ ['Black pine',pine(),11,'Japanese black pine (kuromatsu): a leaning, winding trunk with needles held in cloud-like tiers, as in temple gardens.'],
+ ['Weeping cherry',weeping(),-17,'Weeping cherry (shidare-zakura): arching limbs with long curtains of blossom.'],
+ ['Ginkgo',ginkgo(),-6,'Ginkgo (icho): an upright trunk and golden fan-shaped leaves in late autumn.'],
+ ['Cedar',cedar(),6,'Japanese cedar (sugi): a tall, straight, cone-shaped evergreen found around shrines.'],
+ ['Plum',ume(),17,'Japanese plum (ume): gnarled, angular branches that flower in late winter.']];
+trees.forEach(t=>S.add(t[1]));
+
+/* garden scene: the same trees around a pond */
+const G=new THREE.Group();S.add(G);
+function add(geo,mat,x,y,z,parent=G){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+const rock=noise('#8b8b84',['#6d6e68','#a9a89f','#5f6b48'],1800,1),stone=new THREE.MeshStandardMaterial({map:rock,bumpMap:rock,bumpScale:.08,roughness:.95}),red=new THREE.MeshStandardMaterial({color:'#b8321f',roughness:.6}),black=new THREE.MeshStandardMaterial({color:'#222'});
+const ripple=noise('#888',['#999','#777'],900,4),water=add(new THREE.CircleGeometry(7,48),new THREE.MeshPhongMaterial({color:'#2f5558',specular:'#cfe8ff',shininess:90,bumpMap:ripple,bumpScale:.12}),0,.04,1);water.rotation.x=-Math.PI/2;water.scale.y=.7;water.castShadow=false;
+const pebble=new THREE.DodecahedronGeometry(1,1);
+for(let i=0;i<46;i++){const a=i/46*6.283,s=rnd(.3,.8);add(pebble,stone,Math.cos(a)*7.1,.1,1+Math.sin(a)*5,G).scale.set(s,s*.6,s)}
+for(let i=0;i<9;i++)add(new THREE.CylinderGeometry(.7,.8,.16,7),stone,Math.sin(i*.9)*.8,.08,7+i*1.5);
+[[1.1,.3,0],[.45,1.5,.9],[1,.25,2],[.7,.8,2.5]].forEach(([r,h,y],i)=>add(new THREE.CylinderGeometry(r*.8,r,h,6),stone,6.5,y+h/2,6));
+add(new THREE.ConeGeometry(1.3,.7,6),stone,6.5,3.65,6);
+add(new THREE.BoxGeometry(.6,.5,.6),new THREE.MeshBasicMaterial({color:'#ffcf7a'}),6.5,2.4,6);
+for(const x of[-2.6,2.6])add(new THREE.CylinderGeometry(.28,.34,6,12),red,x,3,-7);
+add(new THREE.BoxGeometry(6.4,.35,.35),red,0,4.7,-7);add(new THREE.BoxGeometry(7.4,.4,.55),red,0,5.9,-7);add(new THREE.BoxGeometry(7.8,.22,.7),black,0,6.2,-7);
+const grove=[[-11,0],[0,0],[11,0],[-17,-12],[-6,-12],[6,-12],[17,-12]],garden=[[-10,0],[9,4],[10,-4],[-11,-10],[-15,7],[5,-14],[14,9]];
+function place(i){const g=i==8;G.visible=g;trees.forEach((t,j)=>{const[x,z]=(g?garden:grove)[j];t[1].position.set(x,0,z);t[1].visible=g||!i||j==i-1});
+ const sky=g?'#e9c9b4':'#bfd3dc';S.background.set(sky);S.fog.color.set(sky);sun.color.set(g?'#ffc58a':'#fff0d8');R.shadowMap.needsUpdate=true}
+
+const petalN=350,petals=new THREE.InstancedMesh(new THREE.CircleGeometry(.07,5),new THREE.MeshBasicMaterial({color:'#ffd5e2',side:THREE.DoubleSide}),petalN),o=new THREE.Object3D();
+const P=Array.from({length:petalN},()=>[rnd(-4,5),rnd(0,6),rnd(-4,4),rnd(0,6.28)]);trees[0][1].add(petals);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const nav=document.querySelector('nav'),note=document.getElementById('note');let goal=null,sel=0;
+function pick(i){sel=i;place(i);const one=i>0&&i<8,[x,z]=one?grove[i-1]:[0,i?0:-5],y=one&&i==6?5:3.2,wide=Math.max(1,1.5/C.aspect),d=(one?19:i?30:42)*wide;
+ S.fog.near=d+15;S.fog.far=d+90;goal={t:V(x,y,z),c:V(x+d*.12,y+d*(i==8?.32:.24),z+d)};[...nav.children].forEach((b,j)=>b.setAttribute('aria-pressed',i==j));
+ note.textContent=i==8?'A temple garden at dusk: pond, stepping stones, stone lantern and torii gate.':i?trees[i-1][3]:'Drag to turn, pinch or scroll to zoom. Choose a tree to look closer.'}
+['All trees',...trees.map(t=>t[0]),'Garden'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>pick(i);nav.appendChild(b)});
+O.addEventListener('start',()=>goal=null);
+function size(){R.setSize(view.clientWidth,view.clientHeight);C.aspect=view.clientWidth/view.clientHeight;C.updateProjectionMatrix()}
+addEventListener('resize',()=>{size();pick(sel)});size();pick(0);C.position.copy(goal.c);O.target.copy(goal.t);
+(function loop(ms=0){requestAnimationFrame(loop);
+ if(goal){C.position.lerp(goal.c,.06);O.target.lerp(goal.t,.06);if(C.position.distanceTo(goal.c)<.05)goal=null}
+ const s=still?0:ms/1000;
+ P.forEach((p,i)=>{const y=((p[1]-s*.5)%6+6)%6;o.position.set(p[0]+Math.sin(s+p[3])*.5,y+.02,p[2]+Math.cos(s*.7+p[3])*.3);o.rotation.set(s+p[3],s*.6,p[3]);o.updateMatrix();petals.setMatrixAt(i,o.matrix)});
+ petals.instanceMatrix.needsUpdate=true;ripple.offset.set(s*.02,s*.013);O.update();R.render(S,C)})();
+</script>
+</body>
+</html>

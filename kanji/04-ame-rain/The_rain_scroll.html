@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雨 The rain scroll</title>
+<meta name="claude:search" content="An ink scroll teaching the Japanese kanji 雨 (rain). Four drawings side by side show a rain cloud becoming the character, with on'yomi, kun'yomi, romaji, a memory story and example words.">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;min-height:100%}
+body{background:#1b1a18;color:#141210;font:500 16px/1.5 'Shippori Mincho',serif;overflow-x:hidden}
+main{position:relative;width:min(92vw,540px);margin:48px auto 32px;filter:drop-shadow(0 18px 22px #000a)}
+main:before{content:"";position:absolute;left:25%;right:25%;top:-32px;height:40px;background:#0d0c0b;clip-path:polygon(0 100%,50% 0,100% 100%,99% 100%,50% 7%,1% 100%)}
+.rod{position:relative;z-index:2;height:30px;margin:0 -2px;border-radius:15px;background:linear-gradient(#050505,#4a4742 35%,#1c1b19 65%,#000)}
+.rod:before,.rod:after{content:"";position:absolute;top:-4px;width:22px;height:38px;border-radius:7px;background:linear-gradient(#000,#3a3733 35%,#141311 65%,#000)}
+.rod:before{left:-10px}.rod:after{right:-10px}
+#clip{overflow:hidden;min-height:0;margin:-4px 14px}
+#paper{position:relative;padding:28px 22px 34px;text-align:center;background-color:#e6ddc8;box-shadow:inset 0 0 40px #5a4e3866}
+h1{font:400 34px 'Yuji Syuku',serif;margin:0}
+#steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 0}
+figure{margin:0;font-size:13px;line-height:1.3}figure canvas{width:100%;aspect-ratio:1;display:block}
+h2{font:400 22px 'Yuji Syuku',serif;margin:32px 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two b{display:block;font:400 34px 'Yuji Syuku',serif}
+ul{list-style:none;margin:0;padding:0}li{padding:3px 0}
+.seal{display:inline-block;margin-top:18px;padding:8px 10px;background:#141210;color:#e6ddc8;font:400 26px/1.1 'Yuji Syuku',serif;border-radius:6px;rotate:-4deg}
+</style>
+</head>
+<body>
+<main>
+<div class="rod"></div>
+<div id="roll"><div id="clip"><article id="paper">
+<h1>雨 rain</h1>
+<div id="steps">
+<figure><canvas width="680" height="680" aria-label="A cloud pouring rain"></canvas><figcaption>Rain from a cloud</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="A simple sky, cloud and drops"></canvas><figcaption>Sky, cloud, drops</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="Straight rain strokes"></canvas><figcaption>Shaped by the brush</figcaption></figure>
+<figure><canvas width="680" height="680" aria-label="The kanji 雨"></canvas><figcaption>Today’s 雨</figcaption></figure>
+</div>
+<div class="two">
+<div><h2>On’yomi 音読み</h2><b lang="ja">ウ</b>u</div>
+<div><h2>Kun’yomi 訓読み</h2><b lang="ja">あめ・あま</b>ame, ama</div>
+</div>
+<h2>Memory story</h2>
+<p>The top line is the <strong>sky</strong>. Below it hangs a <strong>cloud</strong>, like a window, with four <strong>drops</strong> inside: <strong>rain</strong>!</p>
+<p>For the sounds: “<strong>Ah, me</strong>! I forgot my umbrella” (<strong>ame</strong>).</p>
+<h2>Words to keep</h2>
+<ul><li lang="ja">大雨　<span lang="en">ōame, heavy rain</span></li><li lang="ja">雨戸　<span lang="en">amado, storm shutter</span></li><li lang="ja">雨天　<span lang="en">uten, rainy weather</span></li><li lang="ja">梅雨　<span lang="en">tsuyu, rainy season</span></li></ul>
+</article></div></div>
+<div class="rod"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a);
+/* parchment: stains and fibres generated once */
+(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#e6ddc8';g.fillRect(0,0,512,512);
+for(let i=0;i<90;i++){const x=rnd(60,450),y=rnd(60,450),r=rnd(10,60),q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,i%3?'rgba(80,70,50,.09)':'rgba(255,252,240,.25)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
+for(let i=0;i<5000;i++){g.strokeStyle=i%2?'rgba(50,45,35,.16)':'rgba(255,253,245,.35)';const x=rnd(0,512),y=rnd(0,512);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-7,7),y+rnd(-2,2));g.stroke()}
+$('paper').style.backgroundImage=`url(${c.toDataURL()})`})();
+
+/* four stages, all symmetrical black ink */
+const INK='#141210',PAPER='#e6ddc8';
+function shape(g,d,fill,w){const p=new Path2D(d);if(fill){g.fillStyle=fill;g.fill(p)}if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke(p)}}
+const STAGES=[
+ g=>{shape(g,'M150 300C60 300 60 180 160 180C160 90 300 70 340 140C380 70 520 90 520 180C620 180 620 300 530 300Z',INK);
+  shape(g,'M170 360L140 450M260 360L230 450M350 360L320 450M440 360L410 450M530 360L500 450M215 480L185 570M305 480L275 570M395 480L365 570M485 480L455 570',null,20)},
+ g=>shape(g,'M100 110H580M120 540C110 250 190 230 340 230C490 230 570 250 560 540M340 110V520M230 325L275 365M230 440L275 480M410 325L455 365M410 440L455 480',null,30),
+ g=>shape(g,'M160 120H520M130 260V570M130 260H550V570M340 120V560M230 325L275 365M230 440L275 480M410 325L455 365M410 440L455 480',null,34),
+ g=>{shape(g,'M150 100Q340 112 530 92L548 130Q340 138 154 134Z',INK);shape(g,'M108 236Q134 232 154 246L150 580H114Z',INK);shape(g,'M140 246Q360 250 550 228Q590 240 570 272L566 540Q560 590 520 588L474 560L528 552V270L140 280Z',INK);
+  shape(g,'M318 118H362L358 574H322Z',INK);shape(g,'M210 316Q268 330 290 372Q272 400 250 376ZM210 434Q268 448 290 490Q272 518 250 494ZM390 316Q448 330 470 372Q452 400 430 376ZM390 434Q448 448 470 490Q452 518 430 494Z',INK)}];
+STAGES.forEach((draw,i)=>{const g=document.querySelectorAll('figure canvas')[i].getContext('2d');g.lineCap=g.lineJoin='round';draw(g)});
+</script>
+</body>
+</html>
